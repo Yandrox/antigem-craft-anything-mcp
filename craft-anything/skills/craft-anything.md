@@ -18,9 +18,9 @@ programa Rust con CLI y servidor MCP.
 
 ## Estado de este plugin
 
-Plugin 1.0.0: trae cinco herramientas (`ca_status`, `ca_tools`, `ca_call`, `ca_projects`,
-`ca_help`), el instalador del CLI y el puente HTTP. El puente debe estar arrancado en la terminal;
-el worker del plugin no puede lanzar procesos por sí mismo.
+Plugin 1.1.0: trae cinco herramientas (`ca_status`, `ca_tools`, `ca_call`, `ca_projects`,
+`ca_help`), el instalador del CLI, el puente HTTP y el autoarranque. El worker del plugin no puede
+lanzar procesos: el puente lo arranca el sistema (terminal o tarea de Android), no el plugin.
 
 ## 1. Comprobar el entorno
 
@@ -62,7 +62,8 @@ bash .../scripts/install.sh --archive archivo.tar.gz --sums SHA256SUMS.txt
 ```
 
 La última opción sirve si ya tienes el release descargado o la red es inestable: el instalador
-verifica igualmente el SHA-256. Si la descarga se corta, reintenta y reanuda.
+verifica igualmente el SHA-256. Si la descarga se corta, reintenta y reanuda. Al terminar instala
+también el autoarranque del puente (`--no-autostart` lo omite).
 
 Queda en:
 
@@ -81,22 +82,44 @@ binarios a ciegas ni los ejecutes sin verificar el SHA-256. El binario pesa ~64 
 
 ## 3. Arrancar el puente
 
-El plugin habla por HTTP con un puente local que mantiene vivo `craft-anything-cli mcp`. Arráncalo
-en la terminal de AntiGem y déjalo abierto (o en segundo plano) mientras uses las herramientas:
+El plugin habla por HTTP con un puente local que mantiene vivo `craft-anything-cli mcp`. El
+instalador deja el comando `craft-anything-bridge` y el autoarranque listo:
 
 ```sh
-node ~/extensions/craft-anything/bridge/server.mjs
+craft-anything-bridge status     # ¿está vivo?
+craft-anything-bridge ensure     # arráncalo solo si hace falta
+craft-anything-bridge start      # en segundo plano, sobrevive al cierre de la terminal
+craft-anything-bridge restart
+craft-anything-bridge logs
 ```
 
 - Escucha en `127.0.0.1:8787` y exige el token de `~/.config/craft-anything/bridge.json` (0600).
 - La primera vez crea el token; no lo muestres ni lo pegues en resultados.
 - Modo normal: 108 herramientas visibles, sin leer dentro del objetivo.
 - `--deep`: 323 herramientas y acceso al interior del objetivo. **Pídelo al usuario antes.**
+  Ejemplo: `craft-anything-bridge restart --deep`.
 - `--project /ruta/proyecto` fija un proyecto; `--port` cambia el puerto.
 - Si el CLI muere, el puente lo reinicia solo.
 
+### 3.1 Autoarranque
+
+`bash ~/extensions/craft-anything/scripts/autostart.sh install` (lo hace también el instalador
+del CLI) configura:
+
+- `~/.local/bin/craft-anything-bridge` y `~/.config/craft-anything/bridge.env`.
+- Un bloque marcado en `~/.bashrc` y `~/.profile`: cada terminal interactiva comprueba el puente
+  sin bloquearse.
+- `~/.termux/boot/10-craft-anything.sh` si existe `~/.termux` (solo se ejecuta en entornos con
+  scripts de arranque de Termux).
+- Opcional: `autostart.sh job-install` registra una tarea de Android cada 15 min que sobrevive
+  reinicios. Requiere Ajustes → Termux Support → Termux:API apuntando a `ai.antigem.api`.
+
+Comprueba con `autostart.sh status`. Para quitarlo: `autostart.sh uninstall` (no borra el CLI, el
+token ni los proyectos).
+
 La herramienta `ca_help` y `ca_status` recuerdan estos pasos. Si el puente no está vivo,
-`ca_status` lo dice y `ca_tools`/`ca_call` fallan con la orden de arranque.
+`ca_status` lo dice, muestra el estado del autoarranque y `ca_tools`/`ca_call` fallan con la orden
+de arranque.
 
 ## 4. Herramientas del plugin
 

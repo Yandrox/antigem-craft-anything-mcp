@@ -6,8 +6,9 @@ Repositorio de plugins para usar [Craft Anything](https://github.com/storytold/c
 directamente desde [AntiGem](https://antigem.ai): instalar el motor en el teléfono, arrancar su
 servidor MCP y exponer sus herramientas al agente con una skill que explica el flujo completo.
 
-> **Estado:** 1.0.0 — plugin con cinco herramientas MCP, instalador verificado, puente HTTP local
-> con token y skill en español. Ver [hoja de ruta](#hoja-de-ruta) y [cambios](CHANGELOG.md).
+> **Estado:** 1.1.0 — plugin con cinco herramientas MCP, instalador verificado, puente HTTP local
+> con token, autoarranque del puente y skill en español. Ver [hoja de ruta](#hoja-de-ruta) y
+> [cambios](CHANGELOG.md).
 
 ## Qué es esto
 
@@ -22,6 +23,7 @@ repositorio combina tres piezas:
 | --- | --- |
 | `glibc-runner` + CLI de Craft Anything | Ejecuta el motor oficial en el teléfono (aarch64). |
 | Puente MCP (`bridge/`) | Convierte el MCP por stdio del CLI en un endpoint HTTP local que AntiGem puede consumir. |
+| Autoarranque (`scripts/`) | Arranca y vigila el puente sin depender de que el agente lo lance a mano. |
 | Plugin `craft-anything/` | Declara las herramientas MCP y la skill que enseña al agente a usarlas. |
 
 ```
@@ -58,18 +60,20 @@ Plugin craft-anything  ──►  Puente Node (127.0.0.1:8787)
    ```
 
    El instalador descarga el release oficial aarch64 (~64 MB), verifica su SHA-256, lo extrae en
-   `~/.local/share/craft-anything/<versión>` y crea el comando `~/.local/bin/craft-anything-cli`.
-   Acepta `--version`, `--prefix`, `--bin-dir`, `--archive`, `--sums`, `--force` y `--dry-run`
-   (`--help` muestra todo).
+   `~/.local/share/craft-anything/<versión>`, crea el comando `~/.local/bin/craft-anything-cli` e
+   instala el autoarranque del puente. Acepta `--version`, `--prefix`, `--bin-dir`, `--archive`,
+   `--sums`, `--force`, `--no-autostart` y `--dry-run` (`--help` muestra todo).
 
-4. Arranca el puente y déjalo abierto:
+4. Comprueba el puente:
 
    ```sh
-   node ~/extensions/craft-anything/bridge/server.mjs
+   craft-anything-bridge status
+   craft-anything-bridge ensure   # lo arranca si no está vivo
    ```
 
    La primera vez crea un token en `~/.config/craft-anything/bridge.json` (0600). Para el modo
-   profundo (323 herramientas, lee dentro del objetivo): añade `--deep` con permiso del usuario.
+   profundo (323 herramientas, lee dentro del objetivo): `craft-anything-bridge restart --deep`
+   con permiso del usuario.
 
 5. Abre la skill `craft-anything` desde `/plu:` o pide al agente que la lea.
 
@@ -83,7 +87,9 @@ El worker de AntiGem no puede lanzar procesos, así que el motor se arranca apar
 con él por HTTP. El puente no usa dependencias npm:
 
 ```sh
-node ~/extensions/craft-anything/bridge/server.mjs
+craft-anything-bridge start      # o: node ~/extensions/craft-anything/bridge/server.mjs
+craft-anything-bridge status
+craft-anything-bridge stop
 ```
 
 - Escucha en `127.0.0.1:8787` y exige un token guardado en
@@ -91,6 +97,32 @@ node ~/extensions/craft-anything/bridge/server.mjs
 - Por defecto expone 108 herramientas en Clean room; con `--deep`, 323.
 - `GET /health` es público; `/tools`, `/call` y `/mcp` requieren `Authorization: Bearer <token>`.
 - Si el CLI muere, se reinicia solo (máximo 5 fallos consecutivos).
+
+## Autoarranque
+
+`bash ~/extensions/craft-anything/scripts/autostart.sh install` (también lo ejecuta el instalador
+del CLI) deja todo listo para no arrancar el puente a mano:
+
+| Qué | Dónde |
+| --- | --- |
+| Comando `craft-anything-bridge` | `~/.local/bin/craft-anything-bridge` |
+| Ruta del servidor y opciones | `~/.config/craft-anything/bridge.env` |
+| Gancho silencioso | `~/.config/craft-anything/autostart.sh` |
+| Terminal interactiva | bloque marcado en `~/.bashrc` y `~/.profile` |
+| Arranque tipo Termux | `~/.termux/boot/10-craft-anything.sh` (si existe `~/.termux`) |
+
+Cada terminal comprueba el puente en segundo plano y solo lo arranca si no responde; no bloquea la
+shell. `autostart.sh status` muestra qué está activo y `autostart.sh uninstall` lo quita sin tocar
+el CLI, el token ni los proyectos.
+
+Para revisarlo también tras reiniciar el teléfono sin abrir una terminal, activa
+**Ajustes → Termux Support → Termux:API → `ai.antigem.api`** y registra la tarea:
+
+```sh
+bash ~/extensions/craft-anything/scripts/autostart.sh job-install
+```
+
+Es una tarea de Android cada 15 minutos que sobrevive reinicios; se cancela con `job-remove`.
 
 El plugin expone cinco herramientas estables:
 
@@ -111,10 +143,11 @@ El agente llama a las herramientas del plugin y tú ves el resultado sin escribi
 
 ```text
 ca_status
-  Puente: OK en http://127.0.0.1:8787 (v1.0.0)
+  Puente: OK en http://127.0.0.1:8787 (v1.1.0)
   CLI: instalado
   Motor: listo · craft-anything 0.6.1 · reinicios: 0
   Token: ~/.config/craft-anything/bridge.json
+  Autoarranque: activo (terminal y ~/.bashrc)
 
 ca_tools { "query": "adb", "limit": 3 }
   Herramientas: 12 (desde 0, límite 3)
@@ -139,7 +172,7 @@ permiso al usuario antes. En modo normal el motor trabaja en Clean room.
   ```
 
   El token y los proyectos no se tocan. Si actualizas el plugin, reinicia el puente para que use
-  el `server.mjs` nuevo (`Ctrl+C` y el mismo comando de arranque).
+  el `server.mjs` nuevo: `craft-anything-bridge restart`.
 - **Token:** se guarda en `~/.config/craft-anything/bridge.json` y se reutiliza entre arranques.
   No hace falta copiarlo al plugin: el worker lo lee de ese archivo.
 
@@ -147,7 +180,8 @@ permiso al usuario antes. En modo normal el motor trabaja en Clean room.
 
 | Síntoma | Causa y solución |
 | --- | --- |
-| «No se pudo conectar con el puente» | El puente no está arrancado. Ejecuta `node ~/extensions/craft-anything/bridge/server.mjs`. |
+| «No se pudo conectar con el puente» | El puente no está vivo. Ejecuta `craft-anything-bridge ensure`. |
+| «command not found: craft-anything-bridge» | El autoarranque no está instalado: `bash ~/extensions/craft-anything/scripts/autostart.sh install`. |
 | «CLI: no instalado» | Falta el motor. Ejecuta `bash ~/extensions/craft-anything/scripts/install.sh`. |
 | «Puente 401» | Token ausente o desactualizado. Reinicia el puente; si persiste, revisa `~/.config/craft-anything/bridge.json`. |
 | «falta glibc-runner» | Instálalo con los comandos que imprime el instalador (repo glibc de Termux). |
@@ -159,6 +193,7 @@ permiso al usuario antes. En modo normal el motor trabaja en Clean room.
 
 ```sh
 # plugin: desde Ajustes → Plugins personalizados de AntiGem
+bash ~/extensions/craft-anything/scripts/autostart.sh uninstall   # quita ganchos y tarea
 rm -rf ~/.local/share/craft-anything
 rm -f ~/.local/bin/craft-anything-cli
 rm -rf ~/.config/craft-anything   # borra también el token y el puerto guardado
@@ -174,6 +209,8 @@ Los proyectos en `Documents/Craft Anything` no se borran con estos comandos.
 - [x] **Fase 3 — puente MCP:** servidor HTTP local sin dependencias, con token, reinicio y tests.
 - [x] **Fase 4 — herramientas del plugin:** estado, catálogo, llamada genérica, proyectos y ayuda.
 - [x] **Fase 5 — publicación:** README bilingüe, ejemplo de uso, versión 1.0.0 y guía de actualización.
+- [x] **Fase 6 — autoarranque:** comando `craft-anything-bridge`, ganchos de terminal y de arranque,
+  tarea opcional de Android y estado en `ca_status` (1.1.0).
 
 ## Estructura
 
@@ -186,6 +223,8 @@ craft-anything/
   icon.svg                    icono original
   worker.js                   cinco herramientas MCP
   scripts/install.sh          instalador verificado del CLI
+  scripts/bridge.sh           start/stop/status/ensure del puente
+  scripts/autostart.sh        ganchos de arranque y tarea de Android
   bridge/                     puente HTTP local (server, tests, guía)
   skills/craft-anything.md    guía para el agente
 docs/architecture.md          decisiones técnicas y límites

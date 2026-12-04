@@ -6,8 +6,9 @@ Plugin repository to use [Craft Anything](https://github.com/storytold/craft-any
 from [AntiGem](https://antigem.ai): install the engine on the phone, start its MCP server and
 expose its tools to the agent with a skill that explains the whole workflow.
 
-> **Status:** 1.0.0 — plugin with five MCP tools, verified installer, local HTTP bridge with token
-> and a Spanish skill. See the [roadmap](#roadmap) and the [changelog](CHANGELOG.md).
+> **Status:** 1.1.0 — plugin with five MCP tools, verified installer, local HTTP bridge with token,
+> bridge autostart and a Spanish skill. See the [roadmap](#roadmap) and the
+> [changelog](CHANGELOG.md).
 
 ## What this is
 
@@ -22,6 +23,7 @@ therefore combines three pieces:
 | --- | --- |
 | `glibc-runner` + Craft Anything CLI | Runs the official engine on the phone (aarch64). |
 | MCP bridge (`bridge/`) | Turns the CLI's stdio MCP into a local HTTP endpoint AntiGem can consume. |
+| Autostart (`scripts/`) | Starts and watches the bridge without the agent launching it by hand. |
 | `craft-anything/` plugin | Declares the MCP tools and the skill that teaches the agent how to use them. |
 
 ```
@@ -58,18 +60,21 @@ craft-anything plugin  ──►  Node bridge (127.0.0.1:8787)
    ```
 
    The installer downloads the official aarch64 release (~64 MB), verifies its SHA-256, extracts
-   it to `~/.local/share/craft-anything/<version>` and creates the
-   `~/.local/bin/craft-anything-cli` command. It accepts `--version`, `--prefix`, `--bin-dir`,
-   `--archive`, `--sums`, `--force` and `--dry-run` (`--help` shows everything).
+   it to `~/.local/share/craft-anything/<version>`, creates the
+   `~/.local/bin/craft-anything-cli` command and installs the bridge autostart. It accepts
+   `--version`, `--prefix`, `--bin-dir`, `--archive`, `--sums`, `--force`, `--no-autostart` and
+   `--dry-run` (`--help` shows everything).
 
-4. Start the bridge and leave it running:
+4. Check the bridge:
 
    ```sh
-   node ~/extensions/craft-anything/bridge/server.mjs
+   craft-anything-bridge status
+   craft-anything-bridge ensure   # starts it if it is not running
    ```
 
    The first run creates a token in `~/.config/craft-anything/bridge.json` (0600). For deep mode
-   (323 tools, reads inside the target): add `--deep` with the user's permission.
+   (323 tools, reads inside the target): `craft-anything-bridge restart --deep` with the user's
+   permission.
 
 5. Open the `craft-anything` skill from `/plu:` or ask the agent to read it.
 
@@ -82,7 +87,9 @@ AntiGem's worker cannot launch processes, so the engine runs separately and the 
 over HTTP. The bridge has no npm dependencies:
 
 ```sh
-node ~/extensions/craft-anything/bridge/server.mjs
+craft-anything-bridge start      # or: node ~/extensions/craft-anything/bridge/server.mjs
+craft-anything-bridge status
+craft-anything-bridge stop
 ```
 
 - Listens on `127.0.0.1:8787` and requires the token stored in
@@ -90,6 +97,32 @@ node ~/extensions/craft-anything/bridge/server.mjs
 - Exposes 108 Clean room tools by default; with `--deep`, 323.
 - `GET /health` is public; `/tools`, `/call` and `/mcp` require `Authorization: Bearer <token>`.
 - Restarts the CLI automatically if it dies (at most 5 consecutive failures).
+
+## Autostart
+
+`bash ~/extensions/craft-anything/scripts/autostart.sh install` (the CLI installer runs it too)
+takes care of starting the bridge so you do not have to:
+
+| What | Where |
+| --- | --- |
+| `craft-anything-bridge` command | `~/.local/bin/craft-anything-bridge` |
+| Server path and options | `~/.config/craft-anything/bridge.env` |
+| Silent hook | `~/.config/craft-anything/autostart.sh` |
+| Interactive terminal | marked block in `~/.bashrc` and `~/.profile` |
+| Termux-style boot | `~/.termux/boot/10-craft-anything.sh` (if `~/.termux` exists) |
+
+Every terminal checks the bridge in the background and only starts it when it is not answering;
+the shell is never blocked. `autostart.sh status` shows what is active and `autostart.sh uninstall`
+removes it without touching the CLI, the token or the projects.
+
+To also check it after a phone reboot with no terminal open, enable
+**Settings → Termux Support → Termux:API → `ai.antigem.api`** and register the task:
+
+```sh
+bash ~/extensions/craft-anything/scripts/autostart.sh job-install
+```
+
+It is a 15-minute Android job that survives reboots; cancel it with `job-remove`.
 
 The plugin exposes five stable tools:
 
@@ -110,10 +143,11 @@ The agent calls the plugin tools and you see the result without typing commands:
 
 ```text
 ca_status
-  Bridge: OK at http://127.0.0.1:8787 (v1.0.0)
+  Bridge: OK at http://127.0.0.1:8787 (v1.1.0)
   CLI: installed
   Engine: ready · craft-anything 0.6.1 · restarts: 0
   Token: ~/.config/craft-anything/bridge.json
+  Autostart: active (terminal and ~/.bashrc)
 
 ca_tools { "query": "adb", "limit": 3 }
   Tools: 12 (from 0, limit 3)
@@ -138,7 +172,7 @@ user for permission first. In normal mode the engine works in Clean room.
   ```
 
   The token and projects are untouched. If you update the plugin, restart the bridge so it uses
-  the new `server.mjs` (`Ctrl+C` and the same start command).
+  the new `server.mjs`: `craft-anything-bridge restart`.
 - **Token:** stored in `~/.config/craft-anything/bridge.json` and reused across starts. You do not
   need to copy it into the plugin: the worker reads it from that file.
 
@@ -146,7 +180,8 @@ user for permission first. In normal mode the engine works in Clean room.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| "Could not connect to the bridge" | The bridge is not running. Run `node ~/extensions/craft-anything/bridge/server.mjs`. |
+| "Could not connect to the bridge" | The bridge is not running. Run `craft-anything-bridge ensure`. |
+| "command not found: craft-anything-bridge" | Autostart is not installed: `bash ~/extensions/craft-anything/scripts/autostart.sh install`. |
 | "CLI: not installed" | The engine is missing. Run `bash ~/extensions/craft-anything/scripts/install.sh`. |
 | "Bridge 401" | Missing or stale token. Restart the bridge; if it persists, check `~/.config/craft-anything/bridge.json`. |
 | "missing glibc-runner" | Install it with the commands printed by the installer (Termux glibc repository). |
@@ -158,6 +193,7 @@ user for permission first. In normal mode the engine works in Clean room.
 
 ```sh
 # plugin: from Settings → Custom AntiGem Plugins
+bash ~/extensions/craft-anything/scripts/autostart.sh uninstall   # hooks and job
 rm -rf ~/.local/share/craft-anything
 rm -f ~/.local/bin/craft-anything-cli
 rm -rf ~/.config/craft-anything   # also removes the token and saved port
@@ -173,6 +209,8 @@ Projects in `Documents/Craft Anything` are not removed by these commands.
 - [x] **Phase 3 — MCP bridge:** dependency-free local HTTP server with token, restart and tests.
 - [x] **Phase 4 — plugin tools:** status, catalog, generic call, projects and help.
 - [x] **Phase 5 — publication:** bilingual README, usage example, version 1.0.0 and update guide.
+- [x] **Phase 6 — autostart:** `craft-anything-bridge` command, terminal and boot hooks, optional
+  Android job and autostart status in `ca_status` (1.1.0).
 
 ## Layout
 
@@ -185,6 +223,8 @@ craft-anything/
   icon.svg                    original icon
   worker.js                   five MCP tools
   scripts/install.sh          verified CLI installer
+  scripts/bridge.sh           bridge start/stop/status/ensure
+  scripts/autostart.sh        startup hooks and Android job
   bridge/                     local HTTP bridge (server, tests, guide)
   skills/craft-anything.md    agent guide
 docs/architecture.md          technical decisions and limits

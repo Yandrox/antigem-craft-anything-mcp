@@ -12,10 +12,11 @@
 #   --sums FILE         Usa un SHA256SUMS.txt local (con --archive).
 #   --force             Reinstala aunque la versión ya funcione.
 #   --dry-run           Comprueba el entorno y muestra el plan sin instalar.
+#   --no-autostart      No instala el autoarranque del puente.
 #   -h, --help          Muestra esta ayuda.
 #
 # Requisitos: Android aarch64, glibc-runner, curl (o wget), sha256sum y tar.
-# No instala engines opcionales ni modifica archivos de configuración del shell.
+# Al terminar instala el autoarranque del puente (scripts/autostart.sh).
 
 set -eu
 
@@ -28,10 +29,24 @@ ARCHIVE=""
 SUMS=""
 FORCE=0
 DRY_RUN=0
+AUTOSTART=1
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'aviso: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P 2>/dev/null || dirname -- "$0")"
+
+install_autostart() {
+  [ "$AUTOSTART" -eq 1 ] || return 0
+  if [ -f "${SCRIPT_DIR}/autostart.sh" ]; then
+    say ""
+    say "Instalando el autoarranque del puente…"
+    sh "${SCRIPT_DIR}/autostart.sh" install --quiet || warn "no se pudo instalar el autoarranque"
+  else
+    warn "no encuentro ${SCRIPT_DIR}/autostart.sh; instala el autoarranque a mano"
+  fi
+}
 
 usage() {
   awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
@@ -46,6 +61,7 @@ while [ $# -gt 0 ]; do
     --sums)    [ $# -ge 2 ] || die "--sums necesita un valor";    SUMS="$2";    shift 2 ;;
     --force)   FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --no-autostart) AUTOSTART=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "opción desconocida: $1 (usa --help)" ;;
   esac
@@ -90,6 +106,7 @@ if [ "$FORCE" -eq 0 ] && [ -x "$CLI" ]; then
   if "$WRAPPER" --version >/dev/null 2>&1; then
     say "Ya está instalada y funciona: $("$WRAPPER" --version)"
     say "Usa --force para reinstalar."
+    install_autostart
     exit 0
   fi
 fi
@@ -192,7 +209,10 @@ case ":${PATH:-}:" in
     ;;
 esac
 
+install_autostart
+
 say ""
 say "Siguiente paso:"
 say "  craft-anything-cli doctor"
+say "  craft-anything-bridge status   # o: node ~/extensions/craft-anything/bridge/server.mjs"
 say "  craft-anything-cli mcp --help"

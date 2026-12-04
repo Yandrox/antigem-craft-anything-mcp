@@ -11,7 +11,9 @@
 3. **El MCP de Craft Anything es stdio.** `craft-anything-cli mcp` habla JSON-RPC por entrada/salida
    estándar, delimitado por líneas. AntiGem configura servidores MCP por URL HTTP.
 4. **Consecuencia:** hace falta un proceso puente fuera del plugin. Se ejecuta en la terminal de
-   AntiGem (Node ya está disponible) y escucha solo en loopback.
+   AntiGem (Node ya está disponible) y escucha solo en loopback. Como AntiGem no ofrece un gancho
+   de arranque para plugins, el autoarranque se instala en el entorno: comandos de shell y, si
+   existe, Termux:API.
 
 ## Componentes
 
@@ -25,7 +27,8 @@
   `~/.local/bin/craft-anything-cli` con shebang `#!/system/bin/sh` y rutas absolutas a
   `glibc-runner` y al CLI, para que funcione incluso sin `PATH`.
 - Es idempotente (`--force` para reinstalar), admite `--archive`/`--sums` para pruebas sin red y
-  `--dry-run`. No instala engines opcionales ni modifica archivos del shell.
+  `--dry-run`. No instala engines opcionales. Al terminar ejecuta `scripts/autostart.sh install`
+  (se puede omitir con `--no-autostart`).
 - Verificado en el teléfono: instalación desde el archivo oficial cacheado, SHA-256 correcto,
   wrapper operativo con entorno vacío, idempotencia y rechazo de un checksum alterado sin dejar
   archivos. La descarga remota completa no se pudo cerrar en la red de prueba (cortes de GitHub a
@@ -83,14 +86,31 @@ Verificado en el teléfono vía el MCP del plugin: `ca_status`, `ca_tools`, `ca_
 `ca_projects` (home y `/sdcard`) y `ca_help`, más los caminos de puente caído, configuración
 ausente y herramienta inexistente.
 
+### `craft-anything/scripts/bridge.sh` y `scripts/autostart.sh` (hecho)
+
+- `bridge.sh` gestiona el ciclo de vida (`start`, `stop`, `restart`, `status`, `ensure`, `logs`)
+  con `setsid`/`nohup`, espera de salud, PID verificado en `/proc` y un cerrojo por directorio
+  (compatible con el `sh` de Android, que no hereda descriptores a `flock`).
+- `autostart.sh install` copia el comando a `~/.local/bin`, guarda la ruta real de `server.mjs` en
+  `~/.config/craft-anything/bridge.env` y añade un bloque marcado e idempotente a `~/.bashrc` y
+  `~/.profile`. El gancho llama a `ensure` en segundo plano: si el puente ya responde, no hace nada.
+- `~/.termux/boot/10-craft-anything.sh` se crea si existe `~/.termux`; solo se ejecuta en entornos
+  que respetan los scripts de arranque de Termux, así que no se presenta como garantía.
+- `job-install` usa `termux-job-scheduler` (persistente, cada 15 min) cuando Termux:API apunta a
+  `ai.antigem.api`. Si el proveedor integrado no incluye JobScheduler, el instalador imprime el
+  ajuste exacto en vez de fallar.
+- Verificado con `HOME` aislado y una shell interactiva limpia (`bash -ic`): el gancho arrancó el
+  puente en el puerto de prueba, `stop` lo paró y `uninstall` retiró los bloques sin tocar el resto
+  del archivo. Instalar dos veces no duplica los bloques.
+
 ### Empaquetado y publicación (hecho)
 
-- Versión 1.0.0 en `craft-anything/manifest.json` y `antigem-plugins.json`.
+- Versión 1.1.0 en `craft-anything/manifest.json` y `antigem-plugins.json`.
 - El ZIP se genera desde la carpeta `craft-anything/` y se instala/actualiza con el MCP de
   desarrollo de AntiGem (`webview_extension_install`).
-- La 1.0.0 se probó instalada: 5 herramientas visibles, skill servida, puente en `8787`, llamada
-  real al motor y proyectos en home y `/sdcard`.
-- El puente sube a `1.0.0` y escribe `port`/`pid` en `bridge.json`; el token sigue siendo `0600`.
+- La 1.1.0 se probó instalada: 5 herramientas visibles, skill servida, puente en `8787`, llamada
+  real al motor, autoarranque desde una shell interactiva y proyectos en home y `/sdcard`.
+- El puente sube a `1.1.0` y escribe `port`/`pid` en `bridge.json`; el token sigue siendo `0600`.
 
 ## Seguridad
 

@@ -3,9 +3,30 @@
 // vivo `craft-anything-cli mcp`. El token se lee del archivo que crea el puente.
 
 const CONFIG_PATH = '~/.config/craft-anything/bridge.json';
+const HOOK_PATH = '~/.config/craft-anything/autostart.sh';
 const DEFAULT_PORT = 8787;
 const MAX_TOOL_TIMEOUT = 170000; // el host corta a los 180 s
 const DEFAULT_PROJECTS = ['~/Documents/Craft Anything', '/sdcard/Documents/Craft Anything'];
+
+async function autostartState() {
+  const lines = [];
+  let hook = false;
+  try {
+    await chrome.antigem.readFile({path: HOOK_PATH});
+    hook = true;
+  } catch { /* sin gancho */ }
+  let rc = false;
+  for (const file of ['~/.bashrc', '~/.profile']) {
+    try {
+      const text = await chrome.antigem.readFile({path: file});
+      if (text.includes('craft-anything autostart')) rc = true;
+    } catch { /* archivo ausente */ }
+  }
+  if (hook && rc) lines.push('Autoarranque: activo (terminal y ~/.bashrc)');
+  else if (hook || rc) lines.push('Autoarranque: parcial · ejecuta scripts/autostart.sh install');
+  else lines.push('Autoarranque: no instalado · bash scripts/autostart.sh install');
+  return lines;
+}
 
 function textResult(text) {
   return {content: [{type: 'text', text}]};
@@ -57,8 +78,8 @@ async function bridgeJson(pathname, options = {}) {
     }
     throw new Error(
       `No se pudo conectar con el puente en ${base}. ` +
-      'Arráncalo en la terminal de AntiGem con: ' +
-      'node ~/extensions/craft-anything/bridge/server.mjs',
+      'Arráncalo con: ' +
+      'craft-anything-bridge ensure (o ~/.local/bin/craft-anything-bridge start)',
     );
   } finally {
     clearTimeout(timer);
@@ -79,8 +100,11 @@ function requireTokenMessage() {
   return [
     'El puente todavía no está configurado.',
     '',
-    'Arranca el puente en la terminal de AntiGem:',
-    '  node ~/extensions/craft-anything/bridge/server.mjs',
+    'Arranca el puente:',
+    '  ~/.local/bin/craft-anything-bridge start',
+    '',
+    'Instala el autoarranque (una vez):',
+    '  bash ~/extensions/craft-anything/scripts/autostart.sh install',
     '',
     'La primera vez crea el token en ~/.config/craft-anything/bridge.json (0600).',
     'Después vuelve a llamar a esta herramienta.',
@@ -108,8 +132,10 @@ async function caStatus(args = {}) {
       '',
       ...(config?.token ? [] : [requireTokenMessage(), '']),
       'Arranque:',
-      '  node ~/extensions/craft-anything/bridge/server.mjs',
-      '  node ~/extensions/craft-anything/bridge/server.mjs --deep',
+      '  ~/.local/bin/craft-anything-bridge ensure',
+      '  ~/.local/bin/craft-anything-bridge start --deep   (con permiso: 323 herramientas)',
+      '',
+      ...(await autostartState()),
     ].join('\n'));
   }
 
@@ -121,6 +147,7 @@ async function caStatus(args = {}) {
     `CLI: ${cli}`,
     `Motor: ${child} · ${engine} · reinicios: ${health.child?.restarts ?? 0}`,
     `Token: ${config?.token ? CONFIG_PATH : 'no encontrado'}`,
+    ...(await autostartState()),
   ];
   if (configError) lines.push(`Aviso: ${configError}`);
   if (!config?.token) {
@@ -249,8 +276,10 @@ async function caHelp() {
     'Craft Anything desde AntiGem',
     '',
     '1. CLI instalado:  bash ~/extensions/craft-anything/scripts/install.sh',
-    '2. Puente vivo:    node ~/extensions/craft-anything/bridge/server.mjs',
-    '                   añade --deep para 323 herramientas (lee dentro del objetivo)',
+    '   (también instala el autoarranque del puente)',
+    '2. Puente vivo:    ~/.local/bin/craft-anything-bridge ensure',
+    '                   start --deep para 323 herramientas (lee dentro del objetivo)',
+    '   Autoarranque:   bash ~/extensions/craft-anything/scripts/autostart.sh install',
     '3. Estado:         ca_status',
     '4. Catálogo:       ca_tools { "query": "android", "limit": 20 }',
     '5. Ejecutar:       ca_call { "tool": "list_toolsets", "arguments": {} }',

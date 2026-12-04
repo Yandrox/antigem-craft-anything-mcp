@@ -9,19 +9,24 @@ Plugin AntiGem ──fetch──► 127.0.0.1:8787 ──stdio JSON-RPC──►
 
 ## Arranque
 
-Primero instala el CLI (`../scripts/install.sh`). Después, desde la carpeta del plugin
-(`~/extensions/craft-anything`) o usando su ruta completa:
+Primero instala el CLI (`../scripts/install.sh`), que también deja el autoarranque. Después usa el
+comando instalado (o `scripts/bridge.sh` desde el repositorio):
 
 ```sh
+craft-anything-bridge start      # en segundo plano, sobrevive a la terminal
+craft-anything-bridge status
+craft-anything-bridge stop
+
+# equivalente manual, sin autoarranque:
 node ~/extensions/craft-anything/bridge/server.mjs
 ```
 
-Si trabajas desde la raíz del repositorio, la ruta es `node craft-anything/bridge/server.mjs`.
+Si trabajas desde la raíz del repositorio, la ruta es `bash craft-anything/scripts/bridge.sh start`.
 
 Salida esperada:
 
 ```
-Craft Anything bridge 1.0.0
+Craft Anything bridge 1.1.0
   escuchando: http://127.0.0.1:8787
   token: /data/user/0/ai.antigem/files/home/.config/craft-anything/bridge.json (creado, 0600)
   CLI: /data/user/0/ai.antigem/files/home/.local/bin/craft-anything-cli
@@ -35,6 +40,14 @@ cat ~/.config/craft-anything/bridge.json
 ```
 
 No lo publiques ni lo pegues en capturas. El puente solo escucha en loopback.
+
+### Autoarranque
+
+`bash ../scripts/autostart.sh install` copia `bridge.sh` a `~/.local/bin/craft-anything-bridge` y
+añade un gancho silencioso a `~/.bashrc` y `~/.profile`: si el puente no responde, se arranca en
+segundo plano. `autostart.sh status` lo comprueba y `uninstall` lo quita. En entornos con scripts
+de arranque de Termux también deja `~/.termux/boot/10-craft-anything.sh`; la tarea opcional de
+Android se registra con `autostart.sh job-install`.
 
 ### Modos
 

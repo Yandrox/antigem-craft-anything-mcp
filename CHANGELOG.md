@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 — 2026-12-04
+
+- Autoarranque del puente: `scripts/autostart.sh` y `scripts/bridge.sh`
+  (`start`, `stop`, `restart`, `status`, `ensure`, `logs`).
+- Ganchos idempotentes en `~/.bashrc` y `~/.profile`; el puente arranca al abrir una terminal sin
+  bloquearla. Gancho opcional `~/.termux/boot/` para entornos Termux compatibles.
+- Tarea de Android opcional (`autostart.sh job-install`) cada 15 min, persistente tras reinicios,
+  si Termux:API está activo.
+- El instalador del CLI instala el autoarranque al terminar (`--no-autostart` lo omite).
+- `ca_status` muestra el estado del autoarranque; los mensajes de error usan
+  `craft-anything-bridge`.
+- Probado: arranque desde una shell interactiva limpia, parada, reinicio, idempotencia y
+  desinstalación.
+
 ## 1.0.0 — 2026-12-04
 
 - Plugin with five stable MCP tools: `ca_status`, `ca_tools`, `ca_call`, `ca_projects`, `ca_help`.

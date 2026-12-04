@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BRIDGE_VERSION = '1.1.0';
+const BRIDGE_VERSION = '1.1.1';
 const PROTOCOL_VERSION = '2025-06-18';
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_TIMEOUT = 10 * 60 * 1000;

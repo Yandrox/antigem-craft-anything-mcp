@@ -4,6 +4,7 @@
 
 const CONFIG_PATH = '~/.config/craft-anything/bridge.json';
 const HOOK_PATH = '~/.config/craft-anything/autostart.sh';
+const JOB_STATE_PATH = '~/.config/craft-anything/boot-job.state';
 const DEFAULT_PORT = 8787;
 const MAX_TOOL_TIMEOUT = 170000; // el host corta a los 180 s
 const DEFAULT_PROJECTS = ['~/Documents/Craft Anything', '/sdcard/Documents/Craft Anything'];
@@ -22,7 +23,13 @@ async function autostartState() {
       if (text.includes('craft-anything autostart')) rc = true;
     } catch { /* archivo ausente */ }
   }
-  if (hook && rc) lines.push('Autoarranque: activo (terminal y ~/.bashrc)');
+  let job = false;
+  try {
+    await chrome.antigem.readFile({path: JOB_STATE_PATH});
+    job = true;
+  } catch { /* sin tarea persistente */ }
+  if (hook && rc && job) lines.push('Autoarranque: activo (terminal, ~/.bashrc y tarea de Android)');
+  else if (hook && rc) lines.push('Autoarranque: activo (terminal y ~/.bashrc)');
   else if (hook || rc) lines.push('Autoarranque: parcial · ejecuta scripts/autostart.sh install');
   else lines.push('Autoarranque: no instalado · bash scripts/autostart.sh install');
   return lines;

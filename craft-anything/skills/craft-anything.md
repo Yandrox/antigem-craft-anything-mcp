@@ -18,7 +18,7 @@ programa Rust con CLI y servidor MCP.
 
 ## Estado de este plugin
 
-Plugin 1.1.0: trae cinco herramientas (`ca_status`, `ca_tools`, `ca_call`, `ca_projects`,
+Plugin 1.1.1: trae cinco herramientas (`ca_status`, `ca_tools`, `ca_call`, `ca_projects`,
 `ca_help`), el instalador del CLI, el puente HTTP y el autoarranque. El worker del plugin no puede
 lanzar procesos: el puente lo arranca el sistema (terminal o tarea de Android), no el plugin.
 
@@ -111,8 +111,10 @@ del CLI) configura:
   sin bloquearse.
 - `~/.termux/boot/10-craft-anything.sh` si existe `~/.termux` (solo se ejecuta en entornos con
   scripts de arranque de Termux).
-- Opcional: `autostart.sh job-install` registra una tarea de Android cada 15 min que sobrevive
-  reinicios. Requiere Ajustes → Termux Support → Termux:API apuntando a `ai.antigem.api`.
+- Tarea persistente de Android: cada 15 min, sobrevive reinicios y usa la app `ai.antigem.api`
+  (JobScheduler). El instalador la registra sola; `--no-boot-job` lo evita. Se gestiona con
+  `autostart.sh job-install` y `job-remove`. No hace falta cambiar Ajustes → Termux Support.
+  Android puede retrasarla por ahorro de batería; abrir una terminal arranca el puente al instante.
 
 Comprueba con `autostart.sh status`. Para quitarlo: `autostart.sh uninstall` (no borra el CLI, el
 token ni los proyectos).

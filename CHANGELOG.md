@@ -1,18 +1,29 @@
 # Changelog
 
+## 1.1.1 — 2026-12-04
+
+- La tarea de Android funciona aunque el proveedor integrado no exponga `termux-job-scheduler`:
+  `autostart.sh` llama al receptor de `ai.antigem.api` con `termux-api-broadcast` (el mismo
+  mecanismo de Termux:API). No hace falta cambiar Ajustes.
+- `install` registra la tarea persistente automáticamente (`--no-boot-job` lo evita), guarda
+  `~/.config/craft-anything/boot-job.state` y `ca_status` la muestra.
+- Probado en el teléfono: trabajo 8787 `persisted` en JobScheduler, script de la tarea arranca el
+  puente tras `stop` y `job-remove` lo cancela.
+
 ## 1.1.0 — 2026-12-04
 
 - Autoarranque del puente: `scripts/autostart.sh` y `scripts/bridge.sh`
   (`start`, `stop`, `restart`, `status`, `ensure`, `logs`).
 - Ganchos idempotentes en `~/.bashrc` y `~/.profile`; el puente arranca al abrir una terminal sin
   bloquearla. Gancho opcional `~/.termux/boot/` para entornos Termux compatibles.
-- Tarea de Android opcional (`autostart.sh job-install`) cada 15 min, persistente tras reinicios,
-  si Termux:API está activo.
+- Tarea de Android persistente (JobScheduler cada 15 min, app `ai.antigem.api`) para arrancar el
+  puente tras reiniciar el teléfono; el instalador la registra sola y `--no-boot-job` lo evita.
+  Funciona aunque el proveedor integrado no exponga `termux-job-scheduler`.
 - El instalador del CLI instala el autoarranque al terminar (`--no-autostart` lo omite).
 - `ca_status` muestra el estado del autoarranque; los mensajes de error usan
   `craft-anything-bridge`.
-- Probado: arranque desde una shell interactiva limpia, parada, reinicio, idempotencia y
-  desinstalación.
+- Probado: arranque desde una shell interactiva limpia, parada, reinicio, idempotencia,
+  tarea persistente visible en JobScheduler, ejecución manual del script y desinstalación.
 
 ## 1.0.0 — 2026-12-04
 

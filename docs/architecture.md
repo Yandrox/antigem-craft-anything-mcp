@@ -12,8 +12,8 @@
    estándar, delimitado por líneas. AntiGem configura servidores MCP por URL HTTP.
 4. **Consecuencia:** hace falta un proceso puente fuera del plugin. Se ejecuta en la terminal de
    AntiGem (Node ya está disponible) y escucha solo en loopback. Como AntiGem no ofrece un gancho
-   de arranque para plugins, el autoarranque se instala en el entorno: comandos de shell y, si
-   existe, Termux:API.
+   de arranque para plugins, el autoarranque se instala en el entorno: comandos de shell y una
+   tarea persistente de Android mediante la app `ai.antigem.api`.
 
 ## Componentes
 
@@ -96,21 +96,25 @@ ausente y herramienta inexistente.
   `~/.profile`. El gancho llama a `ensure` en segundo plano: si el puente ya responde, no hace nada.
 - `~/.termux/boot/10-craft-anything.sh` se crea si existe `~/.termux`; solo se ejecuta en entornos
   que respetan los scripts de arranque de Termux, así que no se presenta como garantía.
-- `job-install` usa `termux-job-scheduler` (persistente, cada 15 min) cuando Termux:API apunta a
-  `ai.antigem.api`. Si el proveedor integrado no incluye JobScheduler, el instalador imprime el
-  ajuste exacto en vez de fallar.
+- `install` registra una tarea JobScheduler persistente (cada 15 min) en la app `ai.antigem.api`.
+  Si `termux-job-scheduler` no está disponible con el proveedor integrado, el script llama al
+  receptor de la app con `termux-api-broadcast`; es el mismo mecanismo que usa Termux:API, así que
+  no hace falta cambiar Ajustes. La tarea se verifica con la lista de trabajos pendientes y con una
+  ejecución manual del script; `job-remove` la cancela.
 - Verificado con `HOME` aislado y una shell interactiva limpia (`bash -ic`): el gancho arrancó el
   puente en el puerto de prueba, `stop` lo paró y `uninstall` retiró los bloques sin tocar el resto
   del archivo. Instalar dos veces no duplica los bloques.
+- Verificado en el teléfono: la tarea 8787 aparece como `persisted` en JobScheduler, su script
+  arranca el puente tras `stop` y `job-remove` la cancela.
 
 ### Empaquetado y publicación (hecho)
 
-- Versión 1.1.0 en `craft-anything/manifest.json` y `antigem-plugins.json`.
+- Versión 1.1.1 en `craft-anything/manifest.json` y `antigem-plugins.json`.
 - El ZIP se genera desde la carpeta `craft-anything/` y se instala/actualiza con el MCP de
   desarrollo de AntiGem (`webview_extension_install`).
-- La 1.1.0 se probó instalada: 5 herramientas visibles, skill servida, puente en `8787`, llamada
+- La 1.1.1 se probó instalada: 5 herramientas visibles, skill servida, puente en `8787`, llamada
   real al motor, autoarranque desde una shell interactiva y proyectos en home y `/sdcard`.
-- El puente sube a `1.1.0` y escribe `port`/`pid` en `bridge.json`; el token sigue siendo `0600`.
+- El puente sube a `1.1.1` y escribe `port`/`pid` en `bridge.json`; el token sigue siendo `0600`.
 
 ## Seguridad
 

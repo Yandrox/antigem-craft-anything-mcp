@@ -6,7 +6,7 @@ Repositorio de plugins para usar [Craft Anything](https://github.com/storytold/c
 directamente desde [AntiGem](https://antigem.ai): instalar el motor en el teléfono, arrancar su
 servidor MCP y exponer sus herramientas al agente con una skill que explica el flujo completo.
 
-> **Estado:** 1.1.0 — plugin con cinco herramientas MCP, instalador verificado, puente HTTP local
+> **Estado:** 1.1.1 — plugin con cinco herramientas MCP, instalador verificado, puente HTTP local
 > con token, autoarranque del puente y skill en español. Ver [hoja de ruta](#hoja-de-ruta) y
 > [cambios](CHANGELOG.md).
 
@@ -109,20 +109,25 @@ del CLI) deja todo listo para no arrancar el puente a mano:
 | Ruta del servidor y opciones | `~/.config/craft-anything/bridge.env` |
 | Gancho silencioso | `~/.config/craft-anything/autostart.sh` |
 | Terminal interactiva | bloque marcado en `~/.bashrc` y `~/.profile` |
+| Tarea persistente de Android | JobScheduler cada 15 min (app `ai.antigem.api`) |
 | Arranque tipo Termux | `~/.termux/boot/10-craft-anything.sh` (si existe `~/.termux`) |
 
 Cada terminal comprueba el puente en segundo plano y solo lo arranca si no responde; no bloquea la
 shell. `autostart.sh status` muestra qué está activo y `autostart.sh uninstall` lo quita sin tocar
 el CLI, el token ni los proyectos.
 
-Para revisarlo también tras reiniciar el teléfono sin abrir una terminal, activa
-**Ajustes → Termux Support → Termux:API → `ai.antigem.api`** y registra la tarea:
+El instalador registra además una **tarea persistente de Android** (JobScheduler, cada 15 minutos)
+con la app `ai.antigem.api`: tras reiniciar el teléfono, el puente vuelve solo aunque no abras una
+terminal. No hace falta cambiar Ajustes → Termux Support. Si la app no está disponible, el
+instalador lo dice y el autoarranque de terminal sigue funcionando.
 
 ```sh
-bash ~/extensions/craft-anything/scripts/autostart.sh job-install
+bash ~/extensions/craft-anything/scripts/autostart.sh job-install   # volver a registrarla
+bash ~/extensions/craft-anything/scripts/autostart.sh job-remove    # cancelarla
 ```
 
-Es una tarea de Android cada 15 minutos que sobrevive reinicios; se cancela con `job-remove`.
+Usa `--no-boot-job` al instalar si no quieres la tarea de Android. Android puede retrasar la tarea
+por ahorro de batería; si tienes prisa, abrir una terminal arranca el puente al instante.
 
 El plugin expone cinco herramientas estables:
 
@@ -143,11 +148,11 @@ El agente llama a las herramientas del plugin y tú ves el resultado sin escribi
 
 ```text
 ca_status
-  Puente: OK en http://127.0.0.1:8787 (v1.1.0)
+  Puente: OK en http://127.0.0.1:8787 (v1.1.1)
   CLI: instalado
   Motor: listo · craft-anything 0.6.1 · reinicios: 0
   Token: ~/.config/craft-anything/bridge.json
-  Autoarranque: activo (terminal y ~/.bashrc)
+  Autoarranque: activo (terminal, ~/.bashrc y tarea de Android)
 
 ca_tools { "query": "adb", "limit": 3 }
   Herramientas: 12 (desde 0, límite 3)
@@ -210,7 +215,7 @@ Los proyectos en `Documents/Craft Anything` no se borran con estos comandos.
 - [x] **Fase 4 — herramientas del plugin:** estado, catálogo, llamada genérica, proyectos y ayuda.
 - [x] **Fase 5 — publicación:** README bilingüe, ejemplo de uso, versión 1.0.0 y guía de actualización.
 - [x] **Fase 6 — autoarranque:** comando `craft-anything-bridge`, ganchos de terminal y de arranque,
-  tarea opcional de Android y estado en `ca_status` (1.1.0).
+  tarea opcional de Android y estado en `ca_status` (1.1.1).
 
 ## Estructura
 

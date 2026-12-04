@@ -26,7 +26,7 @@ Si trabajas desde la raíz del repositorio, la ruta es `bash craft-anything/scri
 Salida esperada:
 
 ```
-Craft Anything bridge 1.1.0
+Craft Anything bridge 1.1.1
   escuchando: http://127.0.0.1:8787
   token: /data/user/0/ai.antigem/files/home/.config/craft-anything/bridge.json (creado, 0600)
   CLI: /data/user/0/ai.antigem/files/home/.local/bin/craft-anything-cli
@@ -46,8 +46,9 @@ No lo publiques ni lo pegues en capturas. El puente solo escucha en loopback.
 `bash ../scripts/autostart.sh install` copia `bridge.sh` a `~/.local/bin/craft-anything-bridge` y
 añade un gancho silencioso a `~/.bashrc` y `~/.profile`: si el puente no responde, se arranca en
 segundo plano. `autostart.sh status` lo comprueba y `uninstall` lo quita. En entornos con scripts
-de arranque de Termux también deja `~/.termux/boot/10-craft-anything.sh`; la tarea opcional de
-Android se registra con `autostart.sh job-install`.
+de arranque de Termux también deja `~/.termux/boot/10-craft-anything.sh`. Además registra una tarea
+persistente de Android (JobScheduler cada 15 min, app `ai.antigem.api`) que sobrevive reinicios;
+se controla con `job-install` y `job-remove`.
 
 ### Modos
 

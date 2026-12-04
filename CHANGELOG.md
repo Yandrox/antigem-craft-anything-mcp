@@ -1,0 +1,38 @@
+# Changelog
+
+## 1.0.0 — 2026-12-04
+
+- Plugin with five stable MCP tools: `ca_status`, `ca_tools`, `ca_call`, `ca_projects`, `ca_help`.
+- Local bridge with token authentication, tool cache, persistent MCP child, exponential restart
+  and clean shutdown.
+- Verified installer for the official aarch64 CLI: SHA-256, extraction, wrapper and `doctor`.
+- Spanish skill and bilingual README.
+- End-to-end tests: 9 smoke tests in normal mode (108 tools), 9 in deep mode (323 tools), restart
+  test and real calls from the plugin.
+
+## 0.5.0
+
+- Plugin tools tested from AntiGem: status, catalog, real call, projects and help.
+- Updated skill with the bridge workflow.
+
+## 0.4.2
+
+- Fixed folder detection in `ca_projects` (`chrome.antigem.stat` only guarantees `isFile`).
+
+## 0.4.0
+
+- Added `worker.js` with the five MCP tools and `antigemFiles` permission.
+- The bridge writes `port` and `pid` to `bridge.json` so the plugin discovers them.
+
+## 0.3.0
+
+- Moved the bridge inside the plugin folder so it travels in the ZIP.
+- Added bridge documentation and tests.
+
+## 0.2.0
+
+- Added the verified CLI installer and updated the skill.
+
+## 0.1.0
+
+- Initial plugin manifest, icon, index and skill.

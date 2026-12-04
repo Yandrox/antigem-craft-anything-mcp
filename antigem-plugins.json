@@ -1,0 +1,13 @@
+{
+  "name": "AntiGem × Craft Anything",
+  "plugins": [
+    {
+      "path": "craft-anything",
+      "id": "craft-anything",
+      "name": "Craft Anything",
+      "version": "1.0.0",
+      "description": "ES: Estudia y reconstruye sitios, apps y juegos con el motor Craft Anything desde AntiGem. Instalación local, puente MCP y skill guiada. / EN: Study and rebuild websites, apps and games with the Craft Anything engine from AntiGem. Local install, MCP bridge and guided skill.",
+      "icon": "icon.svg"
+    }
+  ]
+}

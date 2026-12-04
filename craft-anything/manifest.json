@@ -1,0 +1,136 @@
+{
+  "manifest_version": 3,
+  "id": "craft-anything",
+  "name": "Craft Anything",
+  "version": "1.0.0",
+  "description": "Usa el motor Craft Anything desde AntiGem: instala el CLI oficial, arranca su servidor MCP y trabaja con proyectos de análisis y reconstrucción. / Use the Craft Anything engine from AntiGem: install the official CLI, start its MCP server and work with analysis and rebuild projects.",
+  "icon": "icon.svg",
+  "permissions": [
+    "antigemFiles"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "mcp_tools": [
+    {
+      "name": "ca_status",
+      "description": "Comprueba el puente local, el CLI instalado, la versión del motor y los reinicios. Úsala antes de cualquier otra herramienta.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Puerto del puente si no usas el guardado en bridge.json."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ca_tools",
+      "description": "Lista o busca las herramientas del motor Craft Anything, con filtro, toolset y paginación. Pide primero el resumen y luego el esquema solo si lo necesitas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Texto a buscar en nombre, título, descripción o toolset."
+          },
+          "toolset": {
+            "type": "string",
+            "description": "Filtra por toolset, por ejemplo android, adb, browser, native."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Máximo de herramientas a devolver (por defecto 40)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Desplazamiento para paginar."
+          },
+          "schema": {
+            "type": "boolean",
+            "description": "Incluye el inputSchema completo de cada herramienta."
+          },
+          "refresh": {
+            "type": "boolean",
+            "description": "Ignora la caché del puente y vuelve a pedir el catálogo."
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Puerto del puente si no usas el guardado."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ca_call",
+      "description": "Ejecuta una herramienta del motor Craft Anything por su nombre exacto. Pide primero un resumen (por ejemplo core_investigation_show) y pide aprobación al usuario para las que ejecutan código, cambian el dispositivo o cambian a modo profundo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Nombre exacto de la herramienta del motor, por ejemplo list_toolsets o core_target_open."
+          },
+          "arguments": {
+            "type": "object",
+            "description": "Argumentos de la herramienta del motor.",
+            "additionalProperties": true
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 170000,
+            "description": "Tiempo máximo de la llamada; el host corta a los 180 s."
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Puerto del puente si no usas el guardado."
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ca_projects",
+      "description": "Lista los proyectos de Craft Anything (carpetas con craft.json) y resume su nombre, objetivo y estado sin arrancar el motor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "Carpeta donde buscar; por defecto ~/Documents/Craft Anything o /sdcard/Documents/Craft Anything."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ca_help",
+      "description": "Devuelve los pasos mínimos para instalar el CLI, arrancar el puente y usar las herramientas cuando algo falta.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}

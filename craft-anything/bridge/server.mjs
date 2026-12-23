@@ -411,7 +411,7 @@ export function createBridge(options = {}) {
       return;
     }
 
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const url = new URL(req.url || '/', 'http://localhost');
     const authed = isAuthorized(req, token);
 
     if (req.method === 'GET' && url.pathname === '/health') {
@@ -659,7 +659,7 @@ async function main() {
     pid: process.pid,
     updatedAt: new Date().toISOString(),
   });
-  const shown = `http://${opts.host}:${address.port}`;
+  const shown = 'http://' + opts.host + ':' + address.port;
   process.stdout.write(`Craft Anything bridge ${BRIDGE_VERSION}\n`);
   process.stdout.write(`  escuchando: ${shown}\n`);
   process.stdout.write(`  token: ${opts.config}${created ? ' (creado, 0600)' : ' (0600)'}\n`);
